@@ -43,7 +43,7 @@ generated behind the scenes. Both are valid. This matrix shows where each one fi
 - **Safety rails**: an `UPDATE` or `DELETE` without `Where` does not compile unless you write `.AllRows`.
 
 
-![TypedSQL¤D](docs/badges/TypedSQL4D.gif)
+![TypedSQL¤D](docs/badges/TypedSQL4D.webp)
 
 ### When an ORM is the better choice
 
