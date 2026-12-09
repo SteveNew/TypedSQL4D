@@ -42,6 +42,9 @@ generated behind the scenes. Both are valid. This matrix shows where each one fi
 - **No SQL strings in your Pascal code** — the escape hatch `TSql.Raw` is explicit and searchable.
 - **Safety rails**: an `UPDATE` or `DELETE` without `Where` does not compile unless you write `.AllRows`.
 
+
+![TypedSQL¤D](docs/badges/TypedSQL4D.gif)
+
 ### When an ORM is the better choice
 
 Be honest about the trade-off. Prefer an ORM when:
