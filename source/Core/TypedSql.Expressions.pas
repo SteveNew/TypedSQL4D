@@ -152,9 +152,12 @@ type
     /// <summary>None of the values the subquery selects. A NULL among them makes this match no row, as in
     /// SQL: prefer TSql.NotExists.</summary>
     function NotIn(const ASubquery: ISqlSelect): TSqlCondition; overload;
-    /// <summary>One of the GUIDs. An empty list matches nothing.</summary>
+    /// <summary>One of the GUIDs. An empty list matches nothing. For an untyped field only: a TSqlColumn&lt;TGUID&gt;
+    /// takes its GUIDs in IsIn. This has its own name because an IsIn overload for GUIDs would make IsIn([]) on an
+    /// untyped field ambiguous to the compiler.</summary>
     function IsInGuids(const AValues: array of TGUID): TSqlCondition;
-    /// <summary>None of the GUIDs. An empty list matches everything.</summary>
+    /// <summary>None of the GUIDs. An empty list matches everything. For an untyped field only: see
+    /// IsInGuids.</summary>
     function NotInGuids(const AValues: array of TGUID): TSqlCondition;
     /// <summary>Within the two values, both included.</summary>
     function Between(const ALow, AHigh: Variant): TSqlCondition;

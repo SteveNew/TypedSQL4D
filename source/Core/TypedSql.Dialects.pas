@@ -145,11 +145,16 @@ type
     function SupportsJsonLists: Boolean;
   end;
 
-/// <summary>The SQL Server 2016+ dialect.</summary>
+// The functions below are named after each product's own spelling (SQLite, PostgreSQL). The first three take no
+// argument because one set of rules covers every version they support; Firebird and InterBase take the server's major
+// version because their limits and features differ by version. The adapters pick the right dialect from the
+// connection (TSqlFireDAC.Dialect, TSqlADO.Dialect); call these only to render a statement without a connection.
+
+/// <summary>The SQL Server 2016+ dialect. One set of rules covers every supported version.</summary>
 function SqlServerDialect: ISqlDialect;
-/// <summary>The SQLite dialect.</summary>
+/// <summary>The SQLite dialect. One set of rules covers every supported version.</summary>
 function SQLiteDialect: ISqlDialect;
-/// <summary>The PostgreSQL dialect.</summary>
+/// <summary>The PostgreSQL dialect. One set of rules covers every supported version.</summary>
 function PostgreSQLDialect: ISqlDialect;
 /// <summary>The Firebird dialect for a major version: 3, 4 or 5. A newer version is treated as 5;
 /// an older one raises. The versions differ in name length, list length and the server's UTC time.</summary>

@@ -42,12 +42,15 @@ type
     /// of the query (Query.ExecSQL or Query.Open). The query belongs to the caller and must not be
     /// given another statement while the handle is used.</summary>
     class function Prepare(const AQuery: TADOQuery; const ABuilder: ISqlStatement): TSqlPrepared; static;
+    /// <summary>The dialect statements are rendered in for this connection: SQL Server, with the
+    /// compatibility level the server reports. Use it to call Build, AsSql or DebugText on a statement.</summary>
+    class function Dialect(const AConnection: TADOConnection): ISqlDialect; static;
     /// <summary>Creates, applies and opens a query. The caller frees it.</summary>
     class function Open(const AConnection: TADOConnection; const ABuilder: ISqlStatement): TADOQuery; static;
     /// <summary>Runs a statement and returns the number of rows affected.</summary>
     class function Execute(const AConnection: TADOConnection; const ABuilder: ISqlStatement): Integer; static;
     /// <summary>Inserts one row and returns its new key.</summary>
-    class function InsertReturningKey(const AConnection: TADOConnection; const AInsert: ISqlInsert): Variant; static;
+    class function InsertReturningKey(const AConnection: TADOConnection; const AInsert: ISqlInsert): Int64; static;
     /// <summary>Column metadata of the connection's database, read on demand and cached. It uses
     /// the connection, so use it only while the connection exists.</summary>
     class function Metadata(const AConnection: TADOConnection): ISqlMetadataSource; static;
@@ -508,8 +511,15 @@ begin
   end;
 end;
 
+class function TSqlADO.Dialect(const AConnection: TADOConnection): ISqlDialect;
+begin
+  if AConnection = nil then
+    raise ETypedSqlError.Create('There is no connection: pass a TADOConnection.');
+  Result := DialectOf(AConnection);
+end;
+
 class function TSqlADO.InsertReturningKey(const AConnection: TADOConnection;
-  const AInsert: ISqlInsert): Variant;
+  const AInsert: ISqlInsert): Int64;
 begin
   if AInsert = nil then
     raise ETypedSqlError.Create('There is no statement to run: pass TSql.InsertInto(...).');
@@ -523,8 +533,7 @@ begin
     if Query.IsEmpty or Query.Fields[0].IsNull or (Query.Fields[0].AsLargeInt = 0) then
       raise ETypedSqlError.Create('No new key was returned. With an INSTEAD OF trigger the row may nevertheless ' +
           'have been inserted: check before inserting again.');
-    var Key: Int64 := Query.Fields[0].AsLargeInt;
-    Result := Key;
+    Result := Query.Fields[0].AsLargeInt;
   finally
     Query.Free;
   end;

@@ -51,7 +51,7 @@ type
     class function Execute(const AConnection: TFDCustomConnection; const ABuilder: ISqlStatement): Integer; static;
     /// <summary>Inserts one row and returns its new key.</summary>
     class function InsertReturningKey(const AConnection: TFDCustomConnection;
-      const AInsert: ISqlInsert): Variant; static;
+      const AInsert: ISqlInsert): Int64; static;
     /// <summary>Column metadata of the connection's database, read on demand and cached. It uses
     /// the connection, so use it only while the connection exists.</summary>
     class function Metadata(const AConnection: TFDCustomConnection): ISqlMetadataSource; static;
@@ -732,7 +732,7 @@ begin
 end;
 
 class function TSqlFireDAC.InsertReturningKey(const AConnection: TFDCustomConnection;
-  const AInsert: ISqlInsert): Variant;
+  const AInsert: ISqlInsert): Int64;
 begin
   if AInsert = nil then
     raise ETypedSqlError.Create('There is no statement to run: pass TSql.InsertInto(...).');

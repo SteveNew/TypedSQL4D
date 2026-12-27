@@ -28,17 +28,36 @@ type
     procedure SelectInSqlOrder(AUseAdo: Boolean);
     [Test] procedure SubqueriesInSelectUpdateAndDelete;
     [Test] procedure SubqueriesThroughAdo;
+    [Test] procedure BothAdaptersTellTheDialect;
+    [Test] procedure BothAdaptersReturnTheKeyAsInt64;
   end;
 
 implementation
 
 uses
-  TypedSql.FireDAC, TypedSql.ADO, Test.FireDAC.Subqueries;
+  System.Rtti, TypedSql.Dialects, TypedSql.FireDAC, TypedSql.ADO, Test.FireDAC.Subqueries;
 
 procedure TMssqlSyntaxTests.SubqueriesInSelectUpdateAndDelete;
 begin
   CheckSubqueries(FFireDAC, TSqlTables.Get<TCustomer>.Table, 'Id', 'Name', TSqlTables.Get<TOrders>.Table,
     'CustomerId', 'Total');
+end;
+
+procedure TMssqlSyntaxTests.BothAdaptersTellTheDialect;
+begin
+  Assert.IsTrue(TSqlFireDAC.Dialect(FFireDAC).Kind = sdSqlServer, 'FireDAC');
+  Assert.IsTrue(TSqlADO.Dialect(FAdo).Kind = sdSqlServer, 'ADO');
+end;
+
+procedure TMssqlSyntaxTests.BothAdaptersReturnTheKeyAsInt64;
+begin
+  var Context := TRttiContext.Create;
+  try
+    Assert.AreEqual('Int64', Context.GetType(TSqlFireDAC).GetMethod('InsertReturningKey').ReturnType.Name, 'FireDAC');
+    Assert.AreEqual('Int64', Context.GetType(TSqlADO).GetMethod('InsertReturningKey').ReturnType.Name, 'ADO');
+  finally
+    Context.Free;
+  end;
 end;
 
 procedure TMssqlSyntaxTests.SubqueriesThroughAdo;
