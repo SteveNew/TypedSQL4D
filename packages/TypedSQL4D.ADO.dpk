@@ -9,7 +9,7 @@
 
 package TypedSQL4D.ADO;
 
-{$DESCRIPTION 'TypedSQL4D ADO adapter'}
+{$DESCRIPTION 'TypedSQL4D ADO adapter 0.9.0'}
 {$RUNONLY}
 {$IMPLICITBUILD OFF}
 

@@ -9,7 +9,7 @@
 
 package TypedSQL4D.FireDAC;
 
-{$DESCRIPTION 'TypedSQL4D FireDAC adapter'}
+{$DESCRIPTION 'TypedSQL4D FireDAC adapter 0.9.0'}
 {$RUNONLY}
 {$IMPLICITBUILD OFF}
 

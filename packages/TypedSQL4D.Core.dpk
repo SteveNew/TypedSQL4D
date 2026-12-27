@@ -9,7 +9,7 @@
 
 package TypedSQL4D.Core;
 
-{$DESCRIPTION 'TypedSQL4D Core'}
+{$DESCRIPTION 'TypedSQL4D Core 0.9.0'}
 {$RUNONLY}
 {$IMPLICITBUILD OFF}
 
