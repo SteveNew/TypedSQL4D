@@ -1,4 +1,4 @@
-# Getting started
+﻿# Getting started
 
 [Getting started](getting-started.md) · [Queries](queries.md) · [Values and databases](values-and-databases.md)
 
@@ -90,7 +90,7 @@ finally
 end;
 ```
 
-### With FireDAC (SQL Server or SQLite)
+### With FireDAC (SQL Server, SQLite, PostgreSQL, Firebird or InterBase)
 
 The query is the same; only the adapter differs:
 

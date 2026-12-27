@@ -1,4 +1,4 @@
-# Queries
+﻿# Queries
 
 [Getting started](getting-started.md) · [Queries](queries.md) · [Values and databases](values-and-databases.md)
 
@@ -60,13 +60,13 @@ var Ids: TArray<Integer> := SelectedIds;     // thousands of them
 TSql.SelectFrom(C.Table).Where(C.Id.IsIn(Ids))
 ```
 
-A statement can hold only so many parameters: SQL Server 2098, SQLite 999. A list of up to 500 values uses one per value. A longer list is sent as JSON in a single parameter (on SQLite one per 1,000 values) and unpacked by the database, so lists of tens of thousands of values work. You write nothing differently.
+A statement can hold only so many parameters: SQL Server 2098, SQLite 999, PostgreSQL 65535, Firebird 65535 (assumed: lists of 4000 were tested), InterBase 1000 (see [InterBase](values-and-databases.md#interbase)). A list of up to 500 values uses one per value. A longer list is sent as JSON in a single parameter (on SQLite one per 1,000 values) and unpacked by the database, so lists of tens of thousands of values work. You write nothing differently. Firebird has no such unpacking: there a list is sent one parameter per value, and one longer than the server's limit for a single `IN` (1500 on Firebird 3.0 and 4.0, 65535 on 5.0) is written as several, `x IN (...) OR x IN (...)`, and `NOT IN` as `AND`. InterBase has neither: a statement there may have at most 1000 parameters, so a longer list raises an error.
 
 These lists are still sent as one parameter per value, so the limit applies to them:
 
 - values with a floating-point type: fractions in `float` and `real` columns, and on SQLite `Currency` and fractions in `DECIMAL` columns. On SQL Server, `money` and `decimal` columns are not affected;
 - binary values, and text containing a `#0` character;
-- on SQLite, GUIDs and times;
+- on SQLite, GUIDs and times (PostgreSQL sends both in a list; fractions in `real` and `double precision` columns are sent one per value);
 - values of different kinds in a list that has no column to take the type from;
 - every list on a SQL Server database with a compatibility level below 130.
 
@@ -116,6 +116,34 @@ Q.FieldByName(OrderId.AsName).AsInteger
 - `LeftJoin` keeps rows without a match: `.LeftJoin(O.Table).On(O.CustomerId = C.Id).Where(O.Id.IsNull)` finds customers without orders.
 - `SelectFrom` with joins returns the columns of the `From` table only.
 
+## Subqueries
+
+Four forms, all inside `Where` (or `Having`, or a join's `On`) and combined with `and`, `or` and `not` like any condition:
+
+```pascal
+// customers that have an order over 2000: the subquery refers to the outer customer
+TSql.SelectFrom(C.Table).Where(TSql.Exists(
+  TSql.SelectFrom(O.Table).Where((O.CustomerId = C.Id) and (O.Total > 2000))))
+
+// customers without orders
+TSql.SelectFrom(C.Table).Where(TSql.NotExists(
+  TSql.SelectFrom(O.Table).Where(O.CustomerId = C.Id)))
+
+// the ids a subquery selects
+TSql.SelectFrom(C.Table).Where(C.Id.IsIn(
+  TSql.Select([O.CustomerId]).From(O.Table).Where(O.Total > 1000)))
+```
+
+`NotIn(subquery)` is the negation of `IsIn`.
+
+- A subquery is a complete `TSql.Select` or `TSql.SelectFrom`, written in clause order as usual. Values in it are parameters, numbered with the outer statement's.
+- Give every table in the whole statement its own alias. A subquery on the same table as the outer one needs another alias: `TSqlTables.Get<TOrders>('o2')`. The subquery sees the outer tables, which is what makes `O.CustomerId = C.Id` work; the outer statement does not see the subquery's.
+- `IsIn` and `NotIn` need a subquery that selects exactly one column. `Exists` takes any.
+- No `OrderBy`, `Skip` or `Take` in a subquery: they mean nothing there, and the error says to remove them.
+- In `Update` and `Delete` the subquery refers to the table being changed, which has no alias there; the library writes its name. `TSql.Update(C.Table).SetValue(C.City, 'Odense').Where(TSql.Exists(...))` works as written.
+- **Prefer `NotExists` to `NotIn`.** If the subquery returns a NULL, `NotIn` matches no row at all, which is how SQL works everywhere. `NotExists` does not have that trap.
+- On InterBase the subquery's parameters count towards the 1000 a statement may have.
+
 ## Aggregates and grouping
 
 ```pascal
@@ -160,8 +188,8 @@ TSqlFireDAC.Execute(FDConnection1,
 
 - `Execute` returns the number of rows affected.
 - `SetValue(O.Total, O.Total + 25)` changes a value from its current one in one statement. `+` and `-` work in `SetValue` only.
-- `InsertReturningKey` needs an identity column (SQL Server) or an `INTEGER PRIMARY KEY` (SQLite).
-- Computed columns, and identity columns on SQL Server, cannot be written.
+- `InsertReturningKey` needs an identity column (SQL Server), an `INTEGER PRIMARY KEY` (SQLite) a `serial` or identity column (PostgreSQL), an identity column (Firebird: a key filled by a generator and a trigger is not found), or, on InterBase, a key filled by a `BEFORE INSERT` trigger from a generator (see [InterBase](values-and-databases.md#interbase)).
+- Computed columns, and identity columns on SQL Server, PostgreSQL and Firebird, cannot be written (on InterBase a key the trigger would replace cannot be written either).
 
 ## Safety rails
 

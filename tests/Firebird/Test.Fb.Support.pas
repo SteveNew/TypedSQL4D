@@ -1,0 +1,164 @@
+﻿{*
+ * Test.Fb.Support
+ *
+ * Copyright (c) 2026 Steffen Nyeland/FixedByCode
+ * Licensed under the MIT License — see LICENSE in the repository root.
+ *
+ * OpenFireDAC, RecreateSchema, DropEverything — the Firebird test database.
+ *}
+
+unit Test.Fb.Support;
+
+interface
+
+uses
+  System.SysUtils, Winapi.Windows, FireDAC.Comp.Client;
+
+/// <summary>A FireDAC connection to the test database; the caller frees it.</summary>
+function OpenFireDAC: TFDConnection;
+/// <summary>The major version of the test server: 3, 4 or 5.</summary>
+function ServerMajor: Integer;
+/// <summary>Drops every table, view and domain in the test database.</summary>
+procedure DropEverything;
+/// <summary>Drops everything in the test database and creates the test tables.</summary>
+procedure RecreateSchema;
+
+implementation
+
+uses
+  TypedSql.Metadata;
+
+const
+  Variable = 'TYPEDSQL_TEST_FIREBIRD';
+
+/// Reads "key=value;key=value" from the environment variable.
+function Setting(const AName: string; ARequired: Boolean): string;
+begin
+  Result := '';
+  for var Part in GetEnvironmentVariable(Variable).Split([';']) do
+  begin
+    var Pair := Part.Split(['=']);
+    if (Length(Pair) = 2) and SameText(Trim(Pair[0]), AName) then
+      Result := Trim(Pair[1]);
+  end;
+  if ARequired and (Result = '') then
+    raise Exception.CreateFmt('%s must be "server=...;port=...;database=<path>;user=...;password=..." (and ' +
+      'optionally client=<path to fbclient.dll>, in which {bits} stands for x64 or x86); "%s" is missing.',
+      [Variable, AName]);
+end;
+
+function OpenFireDAC: TFDConnection;
+begin
+  var Database := Setting('database', True);
+  // the tests drop everything in the database
+  if not ChangeFileExt(ExtractFileName(Database), '').EndsWith('_test', True) then
+    raise Exception.CreateFmt('Refusing to run against "%s": the database file name must end in _test.', [Database]);
+  var Server := Setting('server', True);
+  if not SameText(Server, 'localhost') and (Server <> '127.0.0.1') then
+    raise Exception.CreateFmt('Refusing to run against "%s": only localhost is used for tests.', [Server]);
+  Result := TFDConnection.Create(nil);
+  try
+    Result.Params.Add('DriverID=FB');
+    Result.Params.Add('Protocol=TCPIP');
+    Result.Params.Add('Server=' + Server);
+    Result.Params.Add('Port=' + Setting('port', True));
+    Result.Params.Add('Database=' + Database);
+    Result.Params.Add('User_Name=' + Setting('user', True));
+    Result.Params.Add('Password=' + Setting('password', False));
+    Result.Params.Add('CharacterSet=UTF8');
+    var Client := Setting('client', False);
+    if Client <> '' then
+    begin
+      {$IFDEF WIN64}
+      Client := StringReplace(Client, '{bits}', 'x64', []);
+      {$ELSE}
+      Client := StringReplace(Client, '{bits}', 'x86', []);
+      {$ENDIF}
+      // the client library loads its own libraries from its folder, which Windows only searches through PATH
+      SetEnvironmentVariable('PATH', PChar(ExtractFilePath(Client) + ';' + GetEnvironmentVariable('PATH')));
+      Result.Params.Add('VendorLib=' + Client);
+    end;
+    Result.Connected := True;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+function ServerMajor: Integer;
+begin
+  var Connection := OpenFireDAC;
+  try
+    var Version: string := Connection.ExecSQLScalar('SELECT RDB$GET_CONTEXT(''SYSTEM'', ''ENGINE_VERSION'') FROM RDB$DATABASE');
+    Result := StrToInt(Copy(Version, 1, Pos('.', Version) - 1));
+  finally
+    Connection.Free;
+  end;
+end;
+
+procedure DropEverything;
+begin
+  var Connection := OpenFireDAC;
+  try
+    var Names := TFDQuery.Create(nil);
+    try
+      Names.Connection := Connection;
+      // triggers first, since a table they write to cannot be dropped; then views, tables and domains: user objects only
+      for var Pass in ['SELECT TRIM(RDB$TRIGGER_NAME), ''TRIGGER'' FROM RDB$TRIGGERS WHERE COALESCE(RDB$SYSTEM_FLAG, 0) = 0',
+        'SELECT TRIM(RDB$RELATION_NAME), ''VIEW'' FROM RDB$RELATIONS WHERE COALESCE(RDB$SYSTEM_FLAG, 0) = 0 ' +
+          'AND RDB$VIEW_BLR IS NOT NULL',
+        'SELECT TRIM(RDB$RELATION_NAME), ''TABLE'' FROM RDB$RELATIONS WHERE COALESCE(RDB$SYSTEM_FLAG, 0) = 0 ' +
+          'AND RDB$VIEW_BLR IS NULL',
+        'SELECT TRIM(RDB$FIELD_NAME), ''DOMAIN'' FROM RDB$FIELDS WHERE COALESCE(RDB$SYSTEM_FLAG, 0) = 0 ' +
+          'AND RDB$FIELD_NAME NOT STARTING WITH ''RDB$'''] do
+      begin
+        Names.Open(Pass);
+        var Drops: TArray<string> := nil;
+        while not Names.Eof do
+        begin
+          Drops := Drops + ['DROP ' + Names.Fields[1].AsString + ' "' + Names.Fields[0].AsString + '"'];
+          Names.Next;
+        end;
+        Names.Close;
+        for var Drop in Drops do
+          Connection.ExecSQL(Drop);
+      end;
+    finally
+      Names.Free;
+    end;
+  finally
+    Connection.Free;
+  end;
+  TSqlMetadataCache.Clear;
+end;
+
+procedure RecreateSchema;
+const
+  Statements: array[0..7] of string = (
+    'CREATE DOMAIN SHORTNAME AS VARCHAR(20)',
+    'CREATE TABLE CUSTOMERS (CUSTOMERID INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, ' +
+      'COMPANYNAME VARCHAR(40) NOT NULL, CITY VARCHAR(15), CODE CHAR(10), NOTES BLOB SUB_TYPE TEXT, ' +
+      'BALANCE NUMERIC(18,4), RATIO DECIMAL(9,2), ACTIVE BOOLEAN, BORN DATE, ALARM TIME, ' +
+      'STAMP TIMESTAMP, BIG BIGINT, SMALL SMALLINT, PRICE FLOAT, WEIGHT DOUBLE PRECISION, ' +
+      'PAYLOAD BLOB SUB_TYPE BINARY, NICK SHORTNAME, DOUBLED COMPUTED BY (CUSTOMERID * 2))',
+    'CREATE TABLE "Order Details" (ORDERID INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, ' +
+      '"Unit Price" NUMERIC(10,2))',
+    'CREATE TABLE TAGS (TAGID INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, LABEL VARCHAR(100))',
+    'CREATE VIEW CITIES AS SELECT CUSTOMERID, CITY FROM CUSTOMERS',
+    'CREATE TABLE PLAIN ("VALUE" INTEGER)',
+    'CREATE TABLE ORDERS (ORDERID INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, CUSTOMERID INTEGER, ' +
+      'TOTAL NUMERIC(10,2), ORDERDATE DATE)',
+    'CREATE TABLE "mixedCase" ("lowerColumn" INTEGER)');
+begin
+  DropEverything;
+  var Connection := OpenFireDAC;
+  try
+    for var Sql in Statements do
+      Connection.ExecSQL(Sql);
+  finally
+    Connection.Free;
+  end;
+  TSqlMetadataCache.Clear;
+end;
+
+end.

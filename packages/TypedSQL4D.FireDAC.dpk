@@ -1,0 +1,28 @@
+﻿{*
+ * TypedSQL4D.FireDAC
+ *
+ * Copyright (c) 2026 Steffen Nyeland/FixedByCode
+ * Licensed under the MIT License — see LICENSE in the repository root.
+ *
+ * Runtime package — the FireDAC adapter.
+ *}
+
+package TypedSQL4D.FireDAC;
+
+{$DESCRIPTION 'TypedSQL4D FireDAC adapter'}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  dbrtl,
+  FireDAC,
+  FireDACCommon,
+  FireDACCommonDriver,
+  FireDACSqliteDriver,
+  TypedSQL4D.Core;
+
+contains
+  TypedSql.FireDAC in '..\source\FireDAC\TypedSql.FireDAC.pas';
+
+end.

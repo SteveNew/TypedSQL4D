@@ -1,0 +1,33 @@
+﻿{*
+ * TypedSQL4D.Core
+ *
+ * Copyright (c) 2026 Steffen Nyeland/FixedByCode
+ * Licensed under the MIT License — see LICENSE in the repository root.
+ *
+ * Runtime package — expressions, builders, schema, dialects and metadata; no driver dependency.
+ *}
+
+package TypedSQL4D.Core;
+
+{$DESCRIPTION 'TypedSQL4D Core'}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  dbrtl;
+
+contains
+  TypedSql.Statement in '..\source\Core\TypedSql.Statement.pas',
+  TypedSql.Metadata in '..\source\Core\TypedSql.Metadata.pas',
+  TypedSql.Dialects in '..\source\Core\TypedSql.Dialects.pas',
+  TypedSql.JsonLists in '..\source\Core\TypedSql.JsonLists.pas',
+  TypedSql.ListTypes in '..\source\Core\TypedSql.ListTypes.pas',
+  TypedSql.Expressions in '..\source\Core\TypedSql.Expressions.pas',
+  TypedSql.Builders in '..\source\Core\TypedSql.Builders.pas',
+  TypedSql.Prepared in '..\source\Core\TypedSql.Prepared.pas',
+  TypedSql.Schema in '..\source\Core\TypedSql.Schema.pas',
+  TypedSql.Validation in '..\source\Core\TypedSql.Validation.pas',
+  TypedSql in '..\source\Core\TypedSql.pas';
+
+end.

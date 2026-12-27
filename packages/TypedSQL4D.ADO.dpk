@@ -1,0 +1,25 @@
+﻿{*
+ * TypedSQL4D.ADO
+ *
+ * Copyright (c) 2026 Steffen Nyeland/FixedByCode
+ * Licensed under the MIT License — see LICENSE in the repository root.
+ *
+ * Runtime package — the ADO adapter for SQL Server.
+ *}
+
+package TypedSQL4D.ADO;
+
+{$DESCRIPTION 'TypedSQL4D ADO adapter'}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  dbrtl,
+  adortl,
+  TypedSQL4D.Core;
+
+contains
+  TypedSql.ADO in '..\source\ADO\TypedSql.ADO.pas';
+
+end.

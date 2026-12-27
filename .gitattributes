@@ -1,0 +1,36 @@
+# Default: let Git detect text files and normalise line endings
+* text=auto
+
+# Delphi sources and project files (Windows line endings)
+*.pas        text eol=crlf diff=pascal
+*.dpr        text eol=crlf diff=pascal
+*.dpk        text eol=crlf diff=pascal
+*.inc        text eol=crlf diff=pascal
+*.dfm        text eol=crlf
+*.fmx        text eol=crlf
+*.dproj      text eol=crlf
+*.groupproj  text eol=crlf
+*.rc         text eol=crlf
+
+# Scripts and configuration
+*.bat        text eol=crlf
+*.cmd        text eol=crlf
+*.ps1        text eol=crlf
+*.ini        text eol=crlf
+
+# Documentation and Git files
+*.md         text eol=crlf
+*.sql        text eol=crlf
+.gitignore      text eol=crlf
+.gitattributes  text eol=crlf
+
+# Binary files
+*.res        binary
+*.dcr        binary
+*.ico        binary
+*.bmp        binary
+*.png        binary
+*.jpg        binary
+*.zip        binary
+*.db         binary
+*.sqlite     binary
