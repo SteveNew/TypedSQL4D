@@ -41,6 +41,7 @@ uses
   Test.FireDAC.UtcNow in 'Test.FireDAC.UtcNow.pas';
 
 begin
+  Assert.IgnoreCaseDefault := False;
   try
     var Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;

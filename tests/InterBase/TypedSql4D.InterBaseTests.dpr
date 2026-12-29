@@ -34,6 +34,7 @@ uses
 
 begin
   CoInitialize(nil);
+  Assert.IgnoreCaseDefault := False;
   try
     try
       var Runner := TDUnitX.CreateRunner;

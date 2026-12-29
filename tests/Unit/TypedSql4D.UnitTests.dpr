@@ -50,6 +50,7 @@ uses
   Test.Subqueries in 'Test.Subqueries.pas';
 
 begin
+  Assert.IgnoreCaseDefault := False;
   try
     var Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
