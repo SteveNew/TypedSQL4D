@@ -128,6 +128,15 @@ Filter := C.City.StartsWith(Text) or
 
 SQLite has no Danish rules: it treats `aa` and `å` as unrelated.
 
+## Names and case
+
+The names in your records are matched against the names the database reports, ignoring case: `[Table('customers')]` finds `Customers`, and `[Column('customerid')]` finds `CustomerID`. How far "ignoring case" reaches differs:
+
+- **Table names and aliases** ignore the case of every letter, accented ones included.
+- **Column names** ignore the case of the letters A to Z only. A column whose name differs from the database's only in the case of a letter such as `æ`, `ö` or `é` is not found: write it as the database spells it. A column that is not found gets no type from the metadata, and the validation test reports it as missing.
+
+Names in ordinary ASCII are not affected by this. The same rule applies on every database; what each database does with the case of a name it stores is described under its own heading below.
+
 ## SQL Server
 
 SQL Server 2016 or later. Your records and statements are the same with both drivers; only the adapter call differs.
